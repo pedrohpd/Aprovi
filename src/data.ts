@@ -95,13 +95,27 @@ export const DEFAULT_SUBJECTS = ["Matemática", "Física", "Biologia"];
 export const subjectColor = (name: string) =>
   SUBJECTS.find((s) => s.name === name)?.color ?? "#438fdd";
 
-/** Texto escuro sobre cores muito claras (ex.: o verde de Biologia). */
+/** Retorna preto ou branco conforme a luminância relativa (WCAG) para garantir alto contraste. */
 export function textOn(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.72 ? "#1d1b20" : "#ffffff";
+  const clean = hex.replace("#", "");
+  const n = parseInt(
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean,
+    16,
+  );
+  const toLinear = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const r = toLinear((n >> 16) & 255);
+  const g = toLinear((n >> 8) & 255);
+  const b = toLinear(n & 255);
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.179 ? "#000000" : "#ffffff";
 }
 
 /* ------------------------------------------------------------------ */

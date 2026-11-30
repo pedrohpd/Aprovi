@@ -638,16 +638,10 @@ export function UploadBox({
       </button>
       {fileName ? (
         <span className="upload-box-filename" title={fileName}>
-          📄 {fileName}
+          {fileName}
         </span>
       ) : (
-        <input
-          type="text"
-          className="upload-box-name-input"
-          placeholder="Ou digite o nome do arquivo (ex.: aula01.pdf)"
-          value={fileName}
-          onChange={(e) => onSelectFile(e.target.value)}
-        />
+        <span className="upload-box-label">Submeta um arquivo</span>
       )}
     </div>
   );
@@ -703,7 +697,7 @@ export function AddMaterialDialog({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!fileName.trim()) return setError("Selecione ou informe um arquivo.");
+    if (!fileName.trim()) return setError("Submeta um arquivo.");
     onAdd(fileName.trim());
     onClose();
   };
@@ -747,7 +741,7 @@ export function AddTaskDialog({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!fileName.trim()) return setError("Selecione ou informe um arquivo para a tarefa.");
+    if (!fileName.trim()) return setError("Submeta um arquivo para a tarefa.");
     const cleanName = fileName.trim();
     const baseTitle = cleanName.replace(/\.[^/.]+$/, "");
     onAdd(baseTitle, cleanName);

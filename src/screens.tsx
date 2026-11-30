@@ -173,8 +173,13 @@ export function Tasks({
                   <span className="subject-title">{subject.name}</span>
                   <span className="subject-task-count">{taskCountLabel}</span>
                 </div>
-                <span className="chevron">
-                  <img src={`${A}/${expanded ? "b6b0c.svg" : "18f39.svg"}`} alt="" />
+                <span className="chevron" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d={expanded ? "M7 14L12 9L17 14H7Z" : "M7 10L12 15L17 10H7Z"}
+                      fill="currentColor"
+                    />
+                  </svg>
                 </span>
               </button>
               {expanded && (
