@@ -43,28 +43,43 @@ export function Timer({
   openSettings: () => void;
 }) {
   return (
-    <section className="screen page-enter">
+    <section className="screen page-enter timer-screen">
       <Header title="Tempo de Estudo">
-        <button className="restart" onClick={onRestart}>
-          Reiniciar
-        </button>
         <button className="icon-button" onClick={openSettings} aria-label="Configurações do timer">
           <img src={`${A}/66a4d.svg`} alt="" />
         </button>
       </Header>
-      <div
-        className={`timer-ring ${running ? "running" : ""} ${phase}`}
-        role="timer"
-        aria-live="off"
-      >
-        <div className="timer-face">
-          <small>{phase === "focus" ? "Pomodoro" : "Pausa"}</small>
-          <span>{formatClock(seconds)}</span>
+      <div className="timer-container">
+        <div
+          className={`timer-ring ${running ? "running" : ""} ${phase}`}
+          role="timer"
+          aria-live="off"
+        >
+          <div className="timer-face">
+            <small>{phase === "focus" ? "Pomodoro" : "Pausa"}</small>
+            <span>{formatClock(seconds)}</span>
+          </div>
+        </div>
+        <div className="timer-actions">
+          <button className="primary timer-button" onClick={onToggle}>
+            {running ? "Pausar" : "Iniciar"}
+          </button>
+          <button type="button" className="timer-button restart-button" onClick={onRestart}>
+            Reiniciar
+          </button>
+        </div>
+        <div className="timer-info-card">
+          <div className="timer-info-badge">Técnica Pomodoro</div>
+          <p className="timer-info-text">
+            Alterne períodos de foco total com pequenos intervalos para manter a mente descansada e maximizar seu aprendizado.
+          </p>
+          <div className="timer-info-chips">
+            <span className="timer-chip">25 min foco</span>
+            <span className="timer-chip">5 min pausa</span>
+            <span className="timer-chip">4 ciclos = pausa longa</span>
+          </div>
         </div>
       </div>
-      <button className="primary timer-button" onClick={onToggle}>
-        {running ? "Pausar" : "Iniciar"}
-      </button>
     </section>
   );
 }
@@ -97,6 +112,24 @@ export function Tasks({
     return SUBJECTS.filter((s) => present.has(s.name));
   }, [events, classes]);
 
+  // Inicializa com todas as disciplinas abertas por padrão
+  const [expandedSet, setExpandedSet] = useState<Set<string>>(() => {
+    return new Set<string>(subjects.map((s) => s.name));
+  });
+
+  const toggleSubject = (name: string) => {
+    setExpandedSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) {
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+    setOpen(name);
+  };
+
   const now = Date.now();
 
   return (
@@ -106,13 +139,24 @@ export function Tasks({
           <img src={`${A}/52a0c.svg`} alt="" />
         </button>
       </Header>
+      <div className="aux-banner">
+        <p>
+          Acompanhe suas tarefas e prazos organizados por matéria. Clique em uma matéria para recolher/expandir ou no botão <strong>+</strong> para adicionar uma nova atividade.
+        </p>
+      </div>
       <div className="subject-list">
         {subjects.map((subject) => {
-          const expanded = open === subject.name;
+          const expanded = expandedSet.has(subject.name);
           const subjectClasses = classes.filter((c) => c.subject === subject.name);
           const tasks = events
             .filter((e) => e.subject === subject.name)
             .sort((a, b) => parseLocal(a.end).getTime() - parseLocal(b.end).getTime());
+          const taskCountLabel =
+            tasks.length === 0
+              ? "Nenhuma tarefa"
+              : tasks.length === 1
+                ? "1 tarefa cadastrada"
+                : `${tasks.length} tarefas cadastradas`;
           return (
             <div
               className={`subject ${expanded ? "expanded" : ""}`}
@@ -120,11 +164,15 @@ export function Tasks({
               key={subject.name}
             >
               <button
+                type="button"
                 className="subject-head"
                 aria-expanded={expanded}
-                onClick={() => setOpen(expanded ? "" : subject.name)}
+                onClick={() => toggleSubject(subject.name)}
               >
-                <span className="subject-title">{subject.name}</span>
+                <div className="subject-head-info">
+                  <span className="subject-title">{subject.name}</span>
+                  <span className="subject-task-count">{taskCountLabel}</span>
+                </div>
                 <span className="chevron">
                   <img src={`${A}/${expanded ? "b6b0c.svg" : "18f39.svg"}`} alt="" />
                 </span>
@@ -195,6 +243,9 @@ export function Calendar({
   classes,
   userId,
   onChooseDate,
+  onPrevDay,
+  onNextDay,
+  onToday,
   onAdd,
   onSlot,
   onOpen,
@@ -204,6 +255,9 @@ export function Calendar({
   classes: Classroom[];
   userId: string;
   onChooseDate: () => void;
+  onPrevDay?: () => void;
+  onNextDay?: () => void;
+  onToday?: () => void;
   onAdd: () => void;
   onSlot: (hour: number) => void;
   onOpen: (id: string) => void;
@@ -233,16 +287,55 @@ export function Calendar({
     <section className="screen page-enter calendar-screen">
       <Header
         title={
-          <button className="date-title" onClick={onChooseDate} aria-label="Trocar dia">
-            <span>{formatLongDate(day)}</span>
-            <img src={`${A}/64f6e.svg`} alt="" />
-          </button>
+          <div className="date-nav-wrapper">
+            {onPrevDay && (
+              <button
+                type="button"
+                className="date-nav-arrow"
+                onClick={onPrevDay}
+                aria-label="Dia anterior"
+                title="Dia anterior"
+              >
+                ‹
+              </button>
+            )}
+            <button type="button" className="date-title" onClick={onChooseDate} aria-label="Trocar dia">
+              <span>{formatLongDate(day)}</span>
+              <img src={`${A}/64f6e.svg`} alt="" />
+            </button>
+            {onNextDay && (
+              <button
+                type="button"
+                className="date-nav-arrow"
+                onClick={onNextDay}
+                aria-label="Próximo dia"
+                title="Próximo dia"
+              >
+                ›
+              </button>
+            )}
+            {!today && onToday && (
+              <button
+                type="button"
+                className="date-today-btn"
+                onClick={onToday}
+                aria-label="Voltar para hoje"
+              >
+                Hoje
+              </button>
+            )}
+          </div>
         }
       >
         <button className="icon-button add-button" onClick={onAdd} aria-label="Adicionar evento">
           <img src={`${A}/52a0c.svg`} alt="" />
         </button>
       </Header>
+      <div className="aux-banner calendar-banner">
+        <p>
+          Navegue pelas datas com as setas. Toque em qualquer horário ou no botão <strong>+</strong> para agendar ou registrar atividades passadas e futuras.
+        </p>
+      </div>
       <div className="schedule-scroll" ref={scrollRef}>
         <div className="schedule" style={{ height: HOURS.length * HOUR_HEIGHT }}>
           {HOURS.map((hour, i) => (
@@ -318,6 +411,13 @@ export function Classes({
   return (
     <section className="screen page-enter">
       <Header title="Turmas" />
+      <div className="aux-banner">
+        <p>
+          {isTeacher
+            ? "Gerencie suas turmas, crie categorias de materiais e compartilhe o código de acesso com seus alunos."
+            : "Acesse os conteúdos das turmas em que está matriculado ou utilize um código para entrar em uma nova turma."}
+        </p>
+      </div>
       <div className="class-list">
         {classes.length === 0 && (
           <p className="empty-note">

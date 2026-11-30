@@ -183,6 +183,18 @@ export default function App() {
     return null;
   };
 
+  const handlePrevDay = () => {
+    setDay((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+  };
+
+  const handleNextDay = () => {
+    setDay((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+  };
+
+  const handleToday = () => {
+    setDay(startOfDay(new Date()));
+  };
+
   const hourPreset = (base: Date, hour: number) => {
     const start = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hour, 0);
     const end = new Date(start.getTime() + 60 * 60 * 1000);
@@ -447,6 +459,9 @@ export default function App() {
           classes={isTeacher ? myClasses : db.classes}
           userId={user.id}
           onChooseDate={() => setModal({ type: "date" })}
+          onPrevDay={handlePrevDay}
+          onNextDay={handleNextDay}
+          onToday={handleToday}
           onAdd={() => openNewEvent("calendar")}
           onSlot={(hour) => openNewEvent("calendar", hour)}
           onOpen={(id) => setModal({ type: "event", id, title: "Editar evento" })}

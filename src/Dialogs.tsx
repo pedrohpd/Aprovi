@@ -11,6 +11,7 @@ import {
   materialTypeBadge,
   parseLocal,
   toDateInput,
+  toLocalInput,
 } from "./data";
 import type { TimerConfig } from "./useTimer";
 import { DialogShell, Field, FormError, SelectField } from "./ui";
@@ -167,13 +168,41 @@ export function EventDialog({
 
   const currentClass = classes.find((c) => c.code === (event?.classCode ?? classCode));
 
+  const handleStartChange = (val: string) => {
+    setStart(val);
+    setError(null);
+    if (!val) return;
+    try {
+      const startDate = parseLocal(val);
+      if (!isNaN(startDate.getTime())) {
+        const currentEndMs = end ? parseLocal(end).getTime() : 0;
+        if (!currentEndMs || currentEndMs <= startDate.getTime()) {
+          const autoEnd = new Date(startDate.getTime() + 60 * 60 * 1000);
+          setEnd(toLocalInput(autoEnd));
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (readOnly) return onClose();
     if (!title.trim()) return setError("Informe um título.");
-    if (parseLocal(end).getTime() <= parseLocal(start).getTime()) {
-      return setError("O fim precisa ser depois do início.");
+
+    let finalEnd = end;
+    try {
+      const startMs = parseLocal(start).getTime();
+      const endMs = parseLocal(finalEnd).getTime();
+      if (isNaN(endMs) || endMs <= startMs) {
+        finalEnd = toLocalInput(new Date(startMs + 60 * 60 * 1000));
+        setEnd(finalEnd);
+      }
+    } catch {
+      // ignore
     }
+
     if (isTeacher) {
       const cls = classes.find((c) => c.code === classCode);
       if (!cls) return setError("Escolha uma turma.");
@@ -183,7 +212,7 @@ export function EventDialog({
         subject: cls.subject,
         classCode: cls.code,
         start,
-        end,
+        end: finalEnd,
       });
     } else {
       onSave({
@@ -192,7 +221,7 @@ export function EventDialog({
         subject,
         classCode: event?.classCode ?? null,
         start,
-        end,
+        end: finalEnd,
       });
     }
   };
@@ -231,7 +260,7 @@ export function EventDialog({
         label="Início:"
         type="datetime-local"
         value={start}
-        onChange={setStart}
+        onChange={handleStartChange}
         required
         readOnly={readOnly}
       />
@@ -239,10 +268,18 @@ export function EventDialog({
         label="Fim (Prazo):"
         type="datetime-local"
         value={end}
-        onChange={setEnd}
+        onChange={(val) => {
+          setEnd(val);
+          setError(null);
+        }}
         required
         readOnly={readOnly}
       />
+      <small className="field-hint">
+        {start && parseLocal(start).getTime() < Date.now()
+          ? "Você pode agendar datas passadas livremente para manter o histórico."
+          : "O horário de término é ajustado automaticamente 1h após o início."}
+      </small>
       <label className="field">
         <span>Descrição / Instruções:</span>
         <textarea
